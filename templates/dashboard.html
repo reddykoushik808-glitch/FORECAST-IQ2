@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForecastIQ - Configuration</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='stye.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body data-theme="dark">
+<div class="glow-orb glow-left"></div>
+<div class="glow-orb glow-right"></div>
+
+<nav class="navbar">
+  <div class="logo">ForecastIQ</div>
+  <div class="nav-right">
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/">New Forecast</a></li>
+    </ul>
+    <button class="theme-btn" type="button" onclick="toggleTheme()">Toggle Theme</button>
+  </div>
+</nav>
+
+<h1 class="center">Forecasting Workspace</h1>
+
+<section class="dashboard">
+  <div class="box reveal">
+    <h2>Model Setup</h2>
+    <form action="/predict" method="POST" class="stack-form">
+      <div class="form-group">
+        <label for="modelSelect">Regression Algorithm</label>
+        <select name="model" id="modelSelect" onchange="toggleFields()" required>
+          <option value="">Select Model</option>
+          <option>Linear Regression</option>
+          <option>Decision Tree</option>
+          <option>Random Forest</option>
+        </select>
+      </div>
+
+      <div id="linearFields" style="display:none;" class="stack-form">
+        <div class="form-group">
+          <label>Feature Column (X)</label>
+          <select name="x_col">
+            {% for col in cols %}
+            <option value="{{ col }}">{{ col }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Target Column (Y)</label>
+          <select name="y_col">
+            {% for col in cols %}
+            <option value="{{ col }}">{{ col }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div id="smartFields" style="display:none;" class="stack-form">
+        <div class="form-group">
+          <label>Predictor Dimension (X)</label>
+          <select name="x_col_smart">
+            {% for col in cols %}
+            <option value="{{ col }}">{{ col }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Dependent Target (Y)</label>
+          <select name="y_col_smart">
+            {% for col in cols %}
+            <option value="{{ col }}">{{ col }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <p class="helper-note">Multi-feature columns will automatically be included in Decision Tree and Random Forest training, with the chosen dimension acting as primary visual index.</p>
+      </div>
+
+      <button type="submit" class="btn-primary" style="margin-top: 10px;">Train & Predict</button>
+    </form>
+
+    <div class="preview-wrap">
+      <div class="preview-head">
+        <div class="preview-title">Scatter Trend Preview</div>
+        <div class="preview-toggle">
+          <button type="button" id="linePreviewBtn" class="active">Line</button>
+          <button type="button" id="barPreviewBtn">Bar</button>
+        </div>
+      </div>
+      <div style="position: relative; height: 260px; width: 100%;">
+        <canvas id="previewChart" class="chart-preview-canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="box reveal">
+    <h2>AI Column Recommendations</h2>
+    <div id="ai-suggestions-container" class="insights-grid">
+      <div class="helper-note">Analyzing columns structure for target candidates...</div>
+    </div>
+  </div>
+</section>
+
+<!-- Raw suggestions data block -->
+<script id="raw-suggestions-data" type="text/plain">{{ suggestions }}</script>
+
+<script>
+const previewRows = {{ preview_rows | default([], true) | tojson }};
+let previewType = "line";
+let previewChart = null;
+
+// Theme Management
+function applyTheme(theme) {
+  document.body.setAttribute("data-theme", theme);
+  localStorage.setItem("forecast_theme", theme);
+  renderPreviewChart(); // Redraw chart with theme variables
+}
+
+function toggleTheme() {
+  const current = document.body.getAttribute("data-theme") || "dark";
+  applyTheme(current === "light" ? "dark" : "light");
+}
+
+(function initTheme() {
+  const saved = localStorage.getItem("forecast_theme");
+  if (saved === "dark" || saved === "light") {
+    applyTheme(saved);
+  } else {
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(prefersDark ? "dark" : "light");
+  }
+})();
+
+function toggleFields() {
+  const model = document.getElementById("modelSelect").value;
+  const linear = document.getElementById("linearFields");
+  const smart = document.getElementById("smartFields");
+
+  if (model === "Linear Regression") {
+    linear.style.display = "flex";
+    smart.style.display = "none";
+  } else if (model === "Decision Tree" || model === "Random Forest") {
+    linear.style.display = "none";
+    smart.style.display = "flex";
+  } else {
+    linear.style.display = "none";
+    smart.style.display = "none";
+  }
+}
+
+function getSelectedColumns() {
+  const model = document.getElementById("modelSelect").value;
+  if (model === "Linear Regression") {
+    return {
+      x: document.querySelector('select[name="x_col"]').value,
+      y: document.querySelector('select[name="y_col"]').value
+    };
+  }
+  return {
+    x: document.querySelector('select[name="x_col_smart"]').value,
+    y: document.querySelector('select[name="y_col_smart"]').value
+  };
+}
+
+function buildPreviewData() {
+  const { x, y } = getSelectedColumns();
+  const points = [];
+  for (const row of previewRows) {
+    const xv = Number(row[x]);
+    const yv = Number(row[y]);
+    if (!Number.isFinite(xv) || !Number.isFinite(yv)) continue;
+    points.push({ x: xv, y: yv });
+  }
+  points.sort((a, b) => a.x - b.x);
+  return points.slice(0, 80);
+}
+
+function renderPreviewChart() {
+  const points = buildPreviewData();
+  const canvas = document.getElementById("previewChart");
+  if (previewChart) previewChart.destroy();
+  if (!points.length) return;
+  
+  const isDark = document.body.getAttribute("data-theme") === "dark";
+  const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.08)";
+  const textColor = isDark ? "#a1a1aa" : "#57534e";
+  const accentColor = isDark ? "#ff7014" : "#f97316";
+  const shadowColor = isDark ? "rgba(255,112,20,0.15)" : "rgba(249,115,22,0.12)";
+
+  previewChart = new Chart(canvas, {
+    type: previewType,
+    data: {
+      labels: points.map((p) => p.x),
+      datasets: [{
+        label: "Trend Preview",
+        data: points.map((p) => p.y),
+        borderColor: accentColor,
+        backgroundColor: shadowColor,
+        tension: 0.3,
+        fill: previewType === "line",
+        pointRadius: 3,
+        pointHoverRadius: 6,
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { 
+        x: { 
+          ticks: { maxRotation: 0, autoSkip: true, color: textColor },
+          grid: { color: gridColor }
+        },
+        y: {
+          ticks: { color: textColor },
+          grid: { color: gridColor }
+        }
+      },
+      plugins: { 
+        legend: { display: false } 
+      }
+    }
+  });
+}
+
+function parseAndRenderSuggestions() {
+  const container = document.getElementById("ai-suggestions-container");
+  const rawDataEl = document.getElementById("raw-suggestions-data");
+  if (!container || !rawDataEl) return;
+  
+  const rawText = rawDataEl.textContent.trim();
+  const lines = rawText.split(/\r?\n/);
+  const parsed = [];
+  
+  lines.forEach(line => {
+    let clean = line.trim();
+    if (!clean) return;
+    clean = clean.replace(/^[-*•\s\d.]+\s*/, "");
+    clean = clean.trim().replace(/^["']|["']$/g, "");
+    if (clean.length > 5) {
+      parsed.push(clean);
+    }
+  });
+  
+  if (parsed.length === 0) {
+    const sentences = rawText.split(/[.!?]+/);
+    sentences.forEach(s => {
+      const clean = s.trim();
+      if (clean.length > 10) parsed.push(clean);
+    });
+  }
+  
+  container.innerHTML = "";
+  
+  parsed.forEach((suggestion, index) => {
+    const card = document.createElement("div");
+    card.className = "insight-card";
+    card.style.animationDelay = `${index * 80}ms`;
+    
+    // Graph/Predict SVG icon
+    card.innerHTML = `
+      <div class="insight-icon-wrapper">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+          <line x1="12" y1="22.08" x2="12" y2="12"></line>
+        </svg>
+      </div>
+      <div class="insight-content">${suggestion}</div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function initReveal() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("in-view");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  toggleFields();
+  initReveal();
+  renderPreviewChart();
+  parseAndRenderSuggestions();
+
+  const lineBtn = document.getElementById("linePreviewBtn");
+  const barBtn = document.getElementById("barPreviewBtn");
+
+  lineBtn.addEventListener("click", () => {
+    previewType = "line";
+    lineBtn.classList.add("active");
+    barBtn.classList.remove("active");
+    renderPreviewChart();
+  });
+  
+  barBtn.addEventListener("click", () => {
+    previewType = "bar";
+    barBtn.classList.add("active");
+    lineBtn.classList.remove("active");
+    renderPreviewChart();
+  });
+  
+  document.querySelectorAll("select").forEach((el) => {
+    el.addEventListener("change", renderPreviewChart);
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForecastIQ - Results</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='stye.css') }}">
+</head>
+<body data-theme="dark">
+<div class="glow-orb glow-left"></div>
+<div class="glow-orb glow-right"></div>
+
+<nav class="navbar">
+  <div class="logo">ForecastIQ</div>
+  <div class="nav-right">
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="/">New Forecast</a></li>
+    </ul>
+    <button class="theme-btn" type="button" onclick="toggleTheme()">Toggle Theme</button>
+  </div>
+</nav>
+
+<h1 class="center">Forecasting Intelligence</h1>
+
+<section class="result-grid">
+  <div class="box reveal">
+    <h2>Model Performance</h2>
+    <div class="metric-row">
+      <div class="metric">
+        <div class="k">Algorithm</div>
+        <div class="v" style="font-size: 1.05rem;">{{ model }}</div>
+      </div>
+      <div class="metric">
+        <div class="k">Prediction</div>
+        <div class="v counter" data-target="{{ pred }}">0</div>
+      </div>
+      <div class="metric">
+        <div class="k">Confidence (R²)</div>
+        <div class="v counter" data-target="{{ score }}" data-suffix="%">0%</div>
+      </div>
+    </div>
+    <img src="{{ url_for('static', filename=chart) }}" class="chart" alt="Model Chart Visualization">
+  </div>
+
+  <div class="box reveal">
+    <h2>Strategic AI Insights</h2>
+    <!-- This container will hold our dynamically generated card nodes -->
+    <div id="ai-insights-container" class="insights-grid">
+      <!-- Fallback message while loading/parsing -->
+      <div class="helper-note">Analyzing forecasting patterns and generating recommendations...</div>
+    </div>
+  </div>
+</section>
+
+<section class="result-grid">
+  <div class="box reveal">
+    <h2>Trend Line Analysis</h2>
+    <img src="{{ url_for('static', filename=line_chart) }}" class="chart" alt="Trend Line Analysis">
+  </div>
+  <div class="box reveal">
+    <h2>Distribution Comparison</h2>
+    <img src="{{ url_for('static', filename=bar_chart) }}" class="chart" alt="Bar Chart Comparison">
+  </div>
+</section>
+
+<!-- Pass the raw python output safely to JS -->
+<script id="raw-insights-data" type="text/plain">{{ insight }}</script>
+
+<script>
+// Theme Management
+function applyTheme(theme) {
+  document.body.setAttribute("data-theme", theme);
+  localStorage.setItem("forecast_theme", theme);
+}
+
+function toggleTheme() {
+  const current = document.body.getAttribute("data-theme") || "dark";
+  applyTheme(current === "light" ? "dark" : "light");
+}
+
+(function initTheme() {
+  const saved = localStorage.getItem("forecast_theme");
+  if (saved === "dark" || saved === "light") {
+    applyTheme(saved);
+  } else {
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(prefersDark ? "dark" : "light");
+  }
+})();
+
+// Intersection Observer for Reveal Animations
+function initReveal() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("in-view");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+}
+
+// Counters Animation
+function animateCounter(el) {
+  const target = Number(el.dataset.target || 0);
+  const suffix = el.dataset.suffix || "";
+  const decimals = target % 1 === 0 ? 0 : 2;
+  const duration = 1200;
+  const start = performance.now();
+  function frame(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const value = (progress * target).toFixed(decimals);
+    el.textContent = `${value}${suffix}`;
+    if (progress < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function initCounters() {
+  const counterObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        animateCounter(entry.target);
+        counterObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.4 });
+  document.querySelectorAll(".counter").forEach((el) => counterObserver.observe(el));
+}
+
+// ------------------------------------------------------------ //
+// AI INSIGHTS PARSER & RENDERER
+// ------------------------------------------------------------ //
+function parseAndRenderInsights() {
+  const container = document.getElementById("ai-insights-container");
+  const rawDataEl = document.getElementById("raw-insights-data");
+  if (!container || !rawDataEl) return;
+  
+  const rawText = rawDataEl.textContent.trim();
+  
+  // Split raw text by newlines
+  const lines = rawText.split(/\r?\n/);
+  const parsedInsights = [];
+  
+  lines.forEach(line => {
+    let cleanLine = line.trim();
+    if (!cleanLine) return;
+    
+    // Remove leading bullet characters: -, *, •, or numbers followed by a dot
+    cleanLine = cleanLine.replace(/^[-*•\s\d.]+\s*/, "");
+    
+    // Trim extra spaces and quotes
+    cleanLine = cleanLine.trim().replace(/^["']|["']$/g, "");
+    
+    if (cleanLine.length > 5) {
+      parsedInsights.push(cleanLine);
+    }
+  });
+  
+  // If we couldn't parse any clean lines, fallback to raw rendering split by sentences
+  if (parsedInsights.length === 0) {
+    const sentences = rawText.split(/[.!?]+/);
+    sentences.forEach(s => {
+      const clean = s.trim();
+      if (clean.length > 10) parsedInsights.push(clean);
+    });
+  }
+  
+  // Clear container loading state
+  container.innerHTML = "";
+  
+  // Render cards
+  parsedInsights.forEach((insight, index) => {
+    const card = document.createElement("div");
+    card.className = "insight-card";
+    // Apply staggered animation delays
+    card.style.animationDelay = `${index * 90}ms`;
+    
+    // Lightbulb SVG Icon
+    card.innerHTML = `
+      <div class="insight-icon-wrapper">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A5 5 0 0 0 8 8c0 1 .3 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path>
+          <line x1="9" y1="18" x2="15" y2="18"></line>
+          <line x1="10" y1="22" x2="14" y2="22"></line>
+        </svg>
+      </div>
+      <div class="insight-content">${insight}</div>
+    `;
+    
+    container.appendChild(card);
+  });
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  initReveal();
+  initCounters();
+  parseAndRenderInsights();
+});
+</script>
+</body>
+</html>

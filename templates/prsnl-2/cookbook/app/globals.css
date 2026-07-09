@@ -1,0 +1,197 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 38 44% 95%;
+  --foreground: 22 42% 19%;
+  --card: 40 48% 96%;
+  --card-foreground: 22 42% 19%;
+  --popover: 40 48% 96%;
+  --popover-foreground: 22 42% 19%;
+  --primary: 2 57% 31%;
+  --primary-foreground: 37 50% 97%;
+  --secondary: 39 44% 83%;
+  --secondary-foreground: 22 42% 19%;
+  --muted: 38 29% 89%;
+  --muted-foreground: 28 21% 35%;
+  --accent: 38 55% 70%;
+  --accent-foreground: 22 42% 19%;
+  --border: 35 41% 81%;
+  --input: 35 41% 81%;
+  --ring: 35 56% 62%;
+  --font-playfair: Georgia;
+  --font-merriweather: Cambria;
+}
+
+.dark {
+  --background: 26 16% 12%;
+  --foreground: 39 40% 92%;
+  --card: 26 18% 16%;
+  --card-foreground: 39 40% 92%;
+  --popover: 26 18% 16%;
+  --popover-foreground: 39 40% 92%;
+  --primary: 35 59% 66%;
+  --primary-foreground: 24 30% 14%;
+  --secondary: 29 18% 24%;
+  --secondary-foreground: 39 40% 92%;
+  --muted: 26 14% 20%;
+  --muted-foreground: 35 22% 72%;
+  --accent: 7 49% 42%;
+  --accent-foreground: 39 40% 92%;
+  --border: 28 12% 28%;
+  --input: 28 12% 28%;
+  --ring: 35 59% 66%;
+}
+
+* {
+  @apply border-border;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-background text-foreground font-body;
+  min-height: 100vh;
+  background-color: #e8dcc7;
+  background-image:
+    radial-gradient(circle at top left, rgba(205, 170, 110, 0.14), transparent 24%),
+    radial-gradient(circle at top right, rgba(139, 88, 40, 0.08), transparent 18%),
+    radial-gradient(circle at bottom left, rgba(160, 116, 76, 0.08), transparent 24%),
+    linear-gradient(180deg, rgba(255, 249, 239, 0.82), rgba(241, 231, 214, 0.95));
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  background-image:
+    radial-gradient(rgba(111, 78, 49, 0.18) 0.7px, transparent 0.7px),
+    radial-gradient(rgba(255, 255, 255, 0.2) 0.7px, transparent 0.7px);
+  background-position: 0 0, 12px 12px;
+  background-size: 24px 24px;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 18%),
+    radial-gradient(circle at center, transparent 58%, rgba(94, 61, 31, 0.08) 100%);
+}
+
+.site-shell {
+  position: relative;
+  margin: 8px auto;
+  min-height: calc(100vh - 16px);
+  max-width: 1528px;
+  overflow: hidden;
+  border: 1px solid #d8c4a2;
+  border-radius: 28px;
+  background: rgba(249, 243, 233, 0.97);
+  box-shadow: 0 24px 70px rgba(74, 46, 25, 0.14);
+}
+
+.site-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 9% 8%, rgba(205, 162, 103, 0.16), transparent 16%),
+    radial-gradient(circle at 86% 18%, rgba(162, 112, 73, 0.09), transparent 16%),
+    radial-gradient(circle at 22% 86%, rgba(197, 160, 107, 0.08), transparent 18%);
+}
+
+.page-wrap {
+  position: relative;
+  z-index: 1;
+  padding: 1.6rem 2rem 2rem;
+}
+
+.paper-card {
+  border: 1px solid #e1cfaf;
+  border-radius: 24px;
+  background: rgba(255, 251, 245, 0.76);
+  box-shadow: 0 12px 28px rgba(93, 63, 34, 0.06);
+}
+
+.soft-panel {
+  border: 1px solid #dfcdad;
+  border-radius: 22px;
+  background: rgba(255, 249, 239, 0.74);
+  box-shadow: 0 10px 24px rgba(87, 58, 31, 0.05);
+}
+
+.ornament-divider {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #c49d5e;
+}
+
+.ornament-divider::before,
+.ornament-divider::after {
+  content: "";
+  width: 40px;
+  height: 1px;
+  background: currentColor;
+}
+
+.ornament-divider span {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: rgba(196, 157, 94, 0.16);
+}
+
+.dark body {
+  background-color: #191411;
+  background-image:
+    radial-gradient(circle at top left, rgba(126, 87, 52, 0.18), transparent 26%),
+    radial-gradient(circle at bottom right, rgba(88, 58, 39, 0.18), transparent 20%),
+    linear-gradient(180deg, rgba(43, 33, 27, 0.96), rgba(21, 17, 14, 1));
+}
+
+.dark .site-shell {
+  border-color: rgba(181, 146, 104, 0.25);
+  background: rgba(33, 26, 21, 0.95);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.34);
+}
+
+.dark .paper-card,
+.dark .soft-panel {
+  border-color: rgba(181, 146, 104, 0.18);
+  background: rgba(43, 34, 28, 0.82);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(175, 145, 104, 0.14);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(126, 83, 37, 0.45);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(126, 83, 37, 0.62);
+}
+
+@media (max-width: 1024px) {
+  .page-wrap {
+    padding: 1.25rem 1.2rem 1.5rem;
+  }
+}

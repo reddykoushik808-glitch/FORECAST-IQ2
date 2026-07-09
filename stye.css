@@ -1,0 +1,99 @@
+body{
+margin:0;
+font-family:Arial;
+background:linear-gradient(135deg,#0f172a,#1e293b);
+color:white;
+}
+
+nav{
+display:flex;
+justify-content:space-between;
+padding:20px 60px;
+background:#111827;
+}
+
+nav ul{
+display:flex;
+gap:30px;
+list-style:none;  q
+}
+
+.hero{
+display:flex;
+align-items:center;
+justify-content:space-around;
+padding:70px;
+}
+
+.hero .left{
+width:50%;
+}
+
+.hero .right img{
+width:350px;
+}
+
+.quote{
+font-size:24px;
+color:#38bdf8;
+margin:20px 0;
+font-style:italic;
+}
+
+input,select{
+padding:12px;
+width:280px;
+margin:10px 0;
+border-radius:8px;
+border:none;
+}
+
+button{
+padding:12px 24px;
+background:#38bdf8;
+border:none;
+color:white;
+font-size:16px;
+border-radius:8px;
+cursor:pointer;
+}
+
+.center{
+text-align:center;
+margin-top:30px;
+}
+
+.split{
+display:flex;
+justify-content:space-around;
+padding:60px;
+}
+
+.panel{
+background:#1e293b;
+padding:30px;
+border-radius:12px;
+width:40%;
+}
+
+.result-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:30px;
+padding:50px;
+}
+
+.graph-box{
+background:#1e293b;
+padding:25px;
+border-radius:12px;
+}
+
+.graph-box img{
+width:100%;
+border-radius:10px;
+}
+
+.insights li{
+margin:15px 0;
+}

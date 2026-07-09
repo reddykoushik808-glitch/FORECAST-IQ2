@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ForecastIQ | AI Sales Prediction</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='stye.css') }}">
+</head>
+<body data-theme="dark">
+<div class="glow-orb glow-left"></div>
+<div class="glow-orb glow-right"></div>
+
+<nav class="navbar">
+  <div class="logo">ForecastIQ</div>
+  <div class="nav-right">
+    <ul class="nav-links">
+      <li><a href="/">Home</a></li>
+      <li><a href="#models">Models</a></li>
+      <li><a href="#why">Why ForecastIQ</a></li>
+    </ul>
+    <button class="theme-btn" type="button" onclick="toggleTheme()">Toggle Theme</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-panel reveal tilt-card">
+    <p class="badge">AI Prediction Hub</p>
+    <h1>Predict Sales with <span class="gradient-text">Interactive Insights</span></h1>
+    <p class="subtext">Upload your business spreadsheets. Get high-precision machine learning projections, interactive 3D trend charts, and generative strategic consulting recommendations instantly.</p>
+
+    <form action="/upload" method="POST" enctype="multipart/form-data" class="hero-form">
+      <label class="upload-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <span>Choose CSV / Excel File</span>
+        <input type="file" name="file" required hidden onchange="this.form.submit()">
+      </label>
+      <button type="submit">Launch Prediction</button>
+    </form>
+
+    <div class="hero-stats">
+      <div class="mini-stat">
+        <strong class="counter" data-target="98" data-suffix="%">0%</strong>
+        <span>Prediction Confidence</span>
+      </div>
+      <div class="mini-stat">
+        <strong class="counter" data-target="3">0</strong>
+        <span>ML Models Active</span>
+      </div>
+      <div class="mini-stat">
+        <strong class="counter" data-target="100" data-suffix="+">0</strong>
+        <span>Daily Forecasts</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-visual reveal">
+    <div class="visual-canvas-container">
+      <canvas id="hero-canvas" class="hero-canvas"></canvas>
+    </div>
+  </div>
+</section>
+
+<section class="section-grid" id="models">
+  <article class="card reveal">
+    <h2>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+      Linear Regression
+    </h2>
+    <p>Identifies clear, continuous directional signals. Ideal for estimating overall growth patterns, calculating elasticities, and detecting long-term demand trends.</p>
+  </article>
+  <article class="card reveal">
+    <h2>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+      Decision Tree
+    </h2>
+    <p>Provides clear decision rules. Models non-linear customer behaviors by splitting columns at critical thresholds, resulting in transparent, logical forecasting nodes.</p>
+  </article>
+  <article class="card reveal">
+    <h2>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+      Random Forest
+    </h2>
+    <p>Combines a cluster of decision trees. Delivers reliable, multi-feature stability by aggregating predictions, reducing model variance, and handling noisy data.</p>
+  </article>
+</section>
+
+<section class="section-grid" id="why">
+  <article class="card reveal">
+    <h2>3D Visual Analytics</h2>
+    <p>Compare trends and actual-vs-predicted curves using clean, modern interactive visual dashboard tools.</p>
+  </article>
+  <article class="card reveal">
+    <h2>Strategic AI Advisor</h2>
+    <p>Get instant business recommendations from Llama 3 to make decisions on inventory planning, team scheduling, and marketing campaigns.</p>
+  </article>
+  <article class="card reveal">
+    <h2>Zero-Config Flow</h2>
+    <p>No code required. Just drop your Excel or CSV, select your target column, and see your prediction immediately.</p>
+  </article>
+</section>
+
+<script>
+// Theme Management
+function applyTheme(theme) {
+  document.body.setAttribute("data-theme", theme);
+  localStorage.setItem("forecast_theme", theme);
+  // Dispatch custom event to notify canvas
+  window.dispatchEvent(new CustomEvent('themeChanged', { detail: theme }));
+}
+
+function toggleTheme() {
+  const current = document.body.getAttribute("data-theme") || "dark";
+  applyTheme(current === "light" ? "dark" : "light");
+}
+
+(function initTheme() {
+  const saved = localStorage.getItem("forecast_theme");
+  if (saved === "dark" || saved === "light") {
+    applyTheme(saved);
+  } else {
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(prefersDark ? "dark" : "light");
+  }
+})();
+
+// Intersection Observer for Reveal Animations
+function initReveal() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("in-view");
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+}
+
+// Counters Animation
+function animateCounter(el) {
+  const target = Number(el.dataset.target || 0);
+  const suffix = el.dataset.suffix || "";
+  const duration = 1200;
+  const start = performance.now();
+  function frame(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const value = Math.floor(progress * target);
+    el.textContent = `${value}${suffix}`;
+    if (progress < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function initCounters() {
+  const counterObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        animateCounter(entry.target);
+        counterObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll(".counter").forEach((el) => counterObserver.observe(el));
+}
+
+// 3D Card Tilt Effect
+function initTilt() {
+  const cards = document.querySelectorAll(".tilt-card");
+  cards.forEach(card => {
+    card.addEventListener("mousemove", (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      
+      const xc = rect.width / 2;
+      const yc = rect.height / 2;
+      
+      const angleX = (yc - y) / 18; // Max angle X
+      const angleY = (x - xc) / 18; // Max angle Y
+      
+      card.style.transform = `perspective(1000px) rotateX(${angleX}deg) rotateY(${angleY}deg) scale3d(1.01, 1.01, 1.01)`;
+    });
+    
+    card.addEventListener("mouseleave", () => {
+      card.style.transform = "perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)";
+    });
+  });
+}
+
+// ------------------------------------------------------------ //
+// 3D CONSTELLATION + VAPOR TEXT CANVAS ANIMATION
+// ------------------------------------------------------------ //
+class HeroCanvasAnimation {
+  constructor(canvasId) {
+    this.canvas = document.getElementById(canvasId);
+    if (!this.canvas) return;
+    
+    this.ctx = this.canvas.getContext("2d");
+    this.dpr = window.devicePixelRatio || 1;
+    
+    // Animation settings
+    this.texts = ["ForecastIQ", "AI Sales Prediction", "Machine Learning", "Strategic Insights"];
+    this.currentTextIndex = 0;
+    this.textState = "waiting"; // static | vaporizing | fadingIn | waiting
+    this.textTimer = 0;
+    this.vaporizeProgress = 0;
+    this.fadeOpacity = 0;
+    
+    // Configs
+    this.animationDurations = {
+      vaporize: 1500, // ms
+      fadeIn: 800,
+      wait: 2000
+    };
+    
+    // 3D Constellation Nodes
+    this.nodes = [];
+    this.numNodes = 55;
+    this.focalLength = 320;
+    this.rotationX = 0.0015;
+    this.rotationY = 0.002;
+    this.targetRotationX = 0.0015;
+    this.targetRotationY = 0.002;
+    
+    // Mouse interaction
+    this.mouse = { x: 0, y: 0, active: false };
+    
+    // Particle arrays
+    this.textParticles = [];
+    
+    this.init();
+  }
+  
+  init() {
+    this.resize();
+    this.create3DNodes();
+    this.setupEventListeners();
+    this.loadNextTextParticles();
+    
+    this.lastTime = performance.now();
+    this.animate(this.lastTime);
+  }
+  
+  resize() {
+    const parent = this.canvas.parentElement;
+    this.width = parent.clientWidth;
+    this.height = parent.clientHeight;
+    
+    this.canvas.width = this.width * this.dpr;
+    this.canvas.height = this.height * this.dpr;
+    this.canvas.style.width = `${this.width}px`;
+    this.canvas.style.height = `${this.height}px`;
+    
+    this.ctx.scale(this.dpr, this.dpr);
+    
+    this.centerX = this.width / 2;
+    this.centerY = this.height / 2;
+  }
+  
+  create3DNodes() {
+    this.nodes = [];
+    for (let i = 0; i < this.numNodes; i++) {
+      this.nodes.push({
+        x: (Math.random() - 0.5) * 450,
+        y: (Math.random() - 0.5) * 350,
+        z: (Math.random() - 0.5) * 400,
+        baseSpeedX: (Math.random() - 0.5) * 0.2,
+        baseSpeedY: (Math.random() - 0.5) * 0.2,
+        baseSpeedZ: (Math.random() - 0.5) * 0.2
+      });
+    }
+  }
+  
+  setupEventListeners() {
+    window.addEventListener("resize", () => {
+      this.resize();
+      this.loadNextTextParticles();
+    });
+    
+    // Handle mouse tracking for interactive 3D rotation
+    const container = this.canvas.parentElement;
+    container.addEventListener("mousemove", (e) => {
+      const rect = container.getBoundingClientRect();
+      const x = e.clientX - rect.left - this.centerX;
+      const y = e.clientY - rect.top - this.centerY;
+      
+      this.mouse.x = x;
+      this.mouse.y = y;
+      this.mouse.active = true;
+      
+      // Map mouse position to rotation delta
+      this.targetRotationY = x * 0.00003;
+      this.targetRotationX = -y * 0.00003;
+    });
+    
+    container.addEventListener("mouseleave", () => {
+      this.mouse.active = false;
+      this.targetRotationX = 0.0015;
+      this.targetRotationY = 0.002;
+    });
+    
+    // Sync accent colors on theme change
+    window.addEventListener('themeChanged', () => {
+      this.loadNextTextParticles();
+    });
+  }
+  
+  getAccentColor(alpha = 1) {
+    const isDark = document.body.getAttribute("data-theme") === "dark";
+    // Returns rgba format based on theme
+    return isDark ? `rgba(255, 112, 20, ${alpha})` : `rgba(249, 115, 22, ${alpha})`;
+  }
+  
+  getAccentColorTwo(alpha = 1) {
+    const isDark = document.body.getAttribute("data-theme") === "dark";
+    return isDark ? `rgba(255, 168, 52, ${alpha})` : `rgba(234, 88, 12, ${alpha})`;
+  }
+  
+  getTextColor(alpha = 1) {
+    const isDark = document.body.getAttribute("data-theme") === "dark";
+    return isDark ? `rgba(244, 244, 245, ${alpha})` : `rgba(28, 25, 22, ${alpha})`;
+  }
+  
+  loadNextTextParticles() {
+    const text = this.texts[this.currentTextIndex];
+    
+    // Setup temporary canvas to rasterize text
+    const tempCanvas = document.createElement("canvas");
+    const tempCtx = tempCanvas.getContext("2d");
+    tempCanvas.width = this.width;
+    tempCanvas.height = this.height;
+    
+    // Choose font size based on screen width
+    const fontSize = this.width < 500 ? 32 : 44;
+    tempCtx.font = `800 ${fontSize}px "Space Grotesk", sans-serif`;
+    tempCtx.fillStyle = "#ffffff";
+    tempCtx.textAlign = "center";
+    tempCtx.textBaseline = "middle";
+    
+    // Render text to temporary canvas
+    tempCtx.fillText(text, this.centerX, this.centerY);
+    
+    // Sample pixels
+    const imgData = tempCtx.getImageData(0, 0, this.width, this.height);
+    const data = imgData.data;
+    const particles = [];
+    
+    // Density sample rate (increase for fewer, sharper particles)
+    const sampleRate = 3;
+    
+    for (let y = 0; y < this.height; y += sampleRate) {
+      for (let x = 0; x < this.width; x += sampleRate) {
+        const index = (y * this.width + x) * 4;
+        const alpha = data[index + 3];
+        
+        if (alpha > 120) {
+          particles.push({
+            x: x,
+            y: y,
+            originalX: x,
+            originalY: y,
+            color: this.getTextColor(alpha / 255),
+            opacity: alpha / 255,
+            originalAlpha: alpha / 255,
+            
+            // Motion values
+            vx: 0,
+            vy: 0,
+            angle: 0,
+            speed: 0,
+            vaporized: false
+          });
+        }
+      }
+    }
+    
+    this.textParticles = particles;
+  }
+  
+  rotate3D(node, angleX, angleY) {
+    // Rotate around X axis
+    let cosX = Math.cos(angleX);
+    let sinX = Math.sin(angleX);
+    let y1 = node.y * cosX - node.z * sinX;
+    let z1 = node.z * cosX + node.y * sinX;
+    
+    // Rotate around Y axis
+    let cosY = Math.cos(angleY);
+    let sinY = Math.sin(angleY);
+    let x2 = node.x * cosY - z1 * sinY;
+    let z2 = z1 * cosY + node.x * sinY;
+    
+    node.x = x2;
+    node.y = y1;
+    node.z = z2;
+  }
+  
+  update3DNodes(deltaTime) {
+    // Ease rotation speeds to target (creates smooth inertia)
+    this.rotationX += (this.targetRotationX - this.rotationX) * 0.1;
+    this.rotationY += (this.targetRotationY - this.rotationY) * 0.1;
+    
+    this.nodes.forEach(node => {
+      // Apply base drift rotation + mouse rotation
+      this.rotate3D(node, this.rotationX, this.rotationY);
+      
+      // Subtle float oscillation
+      node.z += node.baseSpeedZ * deltaTime * 30;
+      node.x += node.baseSpeedX * deltaTime * 30;
+      node.y += node.baseSpeedY * deltaTime * 30;
+      
+      // Boundaries wrap
+      if (node.x > 300) node.x = -300;
+      if (node.x < -300) node.x = 300;
+      if (node.y > 250) node.y = -250;
+      if (node.y < -250) node.y = 250;
+      if (node.z > 250) node.z = -250;
+      if (node.z < -250) node.z = 250;
+    });
+  }
+  
+  updateTextParticles(deltaTime, textBoundaries) {
+    let allVaporized = true;
+    
+    if (this.textState === "vaporizing") {
+      this.vaporizeProgress += (deltaTime * 1000) / this.animationDurations.vaporize;
+      const progress = Math.min(1.0, this.vaporizeProgress);
+      
+      // Sweep vaporize wave left-to-right
+      const sweepX = textBoundaries.left + textBoundaries.width * progress;
+      
+      this.textParticles.forEach(p => {
+        if (!p.vaporized && p.originalX <= sweepX) {
+          p.vaporized = true;
+          // Randomize velocity directions
+          p.angle = Math.random() * Math.PI * 2;
+          p.speed = Math.random() * 4 + 2;
+          p.vx = Math.cos(p.angle) * p.speed;
+          p.vy = Math.sin(p.angle) * p.speed - (Math.random() * 1.5); // Drift upwards slightly
+        }
+        
+        if (p.vaporized) {
+          // Add drag and apply speed
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          
+          p.x += p.vx * deltaTime * 50;
+          p.y += p.vy * deltaTime * 50;
+          
+          // Slower fade out
+          p.opacity = Math.max(0, p.opacity - deltaTime * 0.95);
+        }
+        
+        if (p.opacity > 0.02) {
+          allVaporized = false;
+        }
+      });
+      
+      if (progress >= 1.0 && allVaporized) {
+        this.currentTextIndex = (this.currentTextIndex + 1) % this.texts.length;
+        this.textState = "fadingIn";
+        this.fadeOpacity = 0;
+        this.loadNextTextParticles();
+      }
+    } else if (this.textState === "fadingIn") {
+      this.fadeOpacity += (deltaTime * 1000) / this.animationDurations.fadeIn;
+      const opacityMultiplier = Math.min(1.0, this.fadeOpacity);
+      
+      this.textParticles.forEach(p => {
+        p.opacity = p.originalAlpha * opacityMultiplier;
+        p.x = p.originalX;
+        p.y = p.originalY;
+      });
+      
+      if (opacityMultiplier >= 1.0) {
+        this.textState = "waiting";
+        this.textTimer = 0;
+      }
+    } else if (this.textState === "waiting") {
+      this.textTimer += deltaTime * 1000;
+      
+      // Floating animation relative to text particles
+      this.textParticles.forEach(p => {
+        p.x = p.originalX + Math.sin(this.textTimer * 0.002 + p.originalY * 0.05) * 0.3;
+        p.y = p.originalY + Math.cos(this.textTimer * 0.002 + p.originalX * 0.05) * 0.3;
+        p.opacity = p.originalAlpha;
+      });
+      
+      if (this.textTimer >= this.animationDurations.wait) {
+        this.textState = "vaporizing";
+        this.vaporizeProgress = 0;
+      }
+    }
+  }
+  
+  draw(isDark) {
+    this.ctx.clearRect(0, 0, this.width, this.height);
+    
+    // Draw 3D Grid Connections
+    this.ctx.lineWidth = 0.55;
+    for (let i = 0; i < this.nodes.length; i++) {
+      const nodeA = this.nodes[i];
+      
+      // Calculate 2D perspective projection for Node A
+      const scaleA = this.focalLength / (this.focalLength + nodeA.z);
+      const x2dA = nodeA.x * scaleA + this.centerX;
+      const y2dA = nodeA.y * scaleA + this.centerY;
+      
+      // Skip if out of bounds
+      if (x2dA < 0 || x2dA > this.width || y2dA < 0 || y2dA > this.height) continue;
+      
+      for (let j = i + 1; j < this.nodes.length; j++) {
+        const nodeB = this.nodes[j];
+        
+        // Connect nodes close in 3D distance
+        const dx = nodeA.x - nodeB.x;
+        const dy = nodeA.y - nodeB.y;
+        const dz = nodeA.z - nodeB.z;
+        const distance3D = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        
+        if (distance3D < 135) {
+          const scaleB = this.focalLength / (this.focalLength + nodeB.z);
+          const x2dB = nodeB.x * scaleB + this.centerX;
+          const y2dB = nodeB.y * scaleB + this.centerY;
+          
+          // Connect inside bounds
+          if (x2dB >= 0 && x2dB <= this.width && y2dB >= 0 && y2dB <= this.height) {
+            const alpha = (1 - distance3D / 135) * 0.15;
+            this.ctx.strokeStyle = this.getAccentColor(alpha);
+            this.ctx.beginPath();
+            this.ctx.moveTo(x2dA, y2dA);
+            this.ctx.lineTo(x2dB, y2dB);
+            this.ctx.stroke();
+          }
+        }
+      }
+      
+      // Draw Node A point
+      const alpha = (1 - (nodeA.z / 250)) * 0.45;
+      this.ctx.fillStyle = this.getAccentColorTwo(Math.max(0.1, alpha));
+      this.ctx.beginPath();
+      this.ctx.arc(x2dA, y2dA, Math.max(1, scaleA * 2.2), 0, Math.PI * 2);
+      this.ctx.fill();
+    }
+    
+    // Draw Vaporize Text Particles
+    this.textParticles.forEach(p => {
+      if (p.opacity > 0) {
+        // Render each particle as a tiny filled rectangle
+        this.ctx.fillStyle = p.vaporized 
+          ? this.getAccentColor(p.opacity)
+          : this.getTextColor(p.opacity);
+          
+        this.ctx.fillRect(p.x, p.y, 1.5, 1.5);
+      }
+    });
+  }
+  
+  getTextBoundaries() {
+    const text = this.texts[this.currentTextIndex];
+    const fontSize = this.width < 500 ? 32 : 44;
+    this.ctx.font = `800 ${fontSize}px "Space Grotesk", sans-serif`;
+    const metrics = this.ctx.measureText(text);
+    const width = metrics.width;
+    
+    return {
+      left: this.centerX - width / 2,
+      right: this.centerX + width / 2,
+      width: width
+    };
+  }
+  
+  animate(currentTime) {
+    const deltaTime = (currentTime - this.lastTime) / 1000;
+    this.lastTime = currentTime;
+    
+    if (this.canvas) {
+      const isDark = document.body.getAttribute("data-theme") === "dark";
+      const boundaries = this.getTextBoundaries();
+      
+      this.update3DNodes(deltaTime);
+      this.updateTextParticles(deltaTime, boundaries);
+      this.draw(isDark);
+      
+      requestAnimationFrame((t) => this.animate(t));
+    }
+  }
+}
+
+// Load Scripts
+window.addEventListener("DOMContentLoaded", () => {
+  initReveal();
+  initCounters();
+  initTilt();
+  
+  // Initialize WebGL/Canvas Animation
+  new HeroCanvasAnimation("hero-canvas");
+});
+</script>
+</body>
+</html>
